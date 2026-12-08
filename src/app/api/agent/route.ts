@@ -1,15 +1,17 @@
 import { NextRequest } from "next/server";
-import { zodToJsonSchema } from "zod-to-json-schema";
+import { toJsonSchema } from "@langchain/core/utils/json_schema";
 import { directTools } from "@/lib/tools/direct-tools";
 import { connectMcpServers } from "@/lib/mcp/mcp-client";
 import { runAgentWithXRay } from "@/lib/agent/graph";
 import { AgentRequestPayload, ToolMetadata, XRayEvent } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+export const maxDuration = 60;
 
 function safeSchemaToJson(schema: unknown): unknown {
   try {
-    return zodToJsonSchema(schema as Parameters<typeof zodToJsonSchema>[0]);
+    return toJsonSchema(schema as Parameters<typeof toJsonSchema>[0]);
   } catch {
     return schema;
   }

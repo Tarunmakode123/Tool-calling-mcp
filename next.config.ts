@@ -1,7 +1,12 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  serverExternalPackages: [
+    "@modelcontextprotocol/sdk",
+    "@langchain/langgraph",
+    "@langchain/google-genai",
+    "@langchain/core",
+  ],
 };
 
 export default nextConfig;

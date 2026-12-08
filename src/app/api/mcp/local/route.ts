@@ -2,6 +2,8 @@ import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/
 import { createLocalMcpServer } from "@/lib/mcp/local-server";
 
 export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+export const maxDuration = 60;
 
 async function handleMcpRequest(req: Request): Promise<Response> {
   const server = createLocalMcpServer();
