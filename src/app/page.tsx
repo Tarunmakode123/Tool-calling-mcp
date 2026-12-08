@@ -69,6 +69,20 @@ export default function HomePage() {
         }),
       });
 
+      if (!res.ok) {
+        const errText = await res.text();
+        let errMsg = `HTTP ${res.status} ${res.statusText}`;
+        try {
+          const parsedErr = JSON.parse(errText);
+          if (parsedErr.error || parsedErr.message) {
+            errMsg = parsedErr.error || parsedErr.message;
+          }
+        } catch {
+          if (errText) errMsg = `${errMsg}: ${errText.slice(0, 300)}`;
+        }
+        throw new Error(errMsg);
+      }
+
       if (!res.body) {
         throw new Error("No response stream from /api/agent");
       }
@@ -76,11 +90,12 @@ export default function HomePage() {
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
       let buffer = "";
+      let receivedTerminalEvent = false;
 
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
-        buffer += decoder.decode(value, { stream: true });
+        buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, "\n");
 
         const chunks = buffer.split("\n\n");
         buffer = chunks.pop() || "";
@@ -104,6 +119,7 @@ export default function HomePage() {
           if (eventType === "xray") {
             setXrayEvents((prev) => [...prev, parsed as XRayEvent]);
           } else if (eventType === "done") {
+            receivedTerminalEvent = true;
             setMessages((prev) => [
               ...prev,
               {
@@ -115,6 +131,7 @@ export default function HomePage() {
               },
             ]);
           } else if (eventType === "error") {
+            receivedTerminalEvent = true;
             setMessages((prev) => [
               ...prev,
               {
@@ -126,6 +143,19 @@ export default function HomePage() {
             ]);
           }
         }
+      }
+
+      if (!receivedTerminalEvent) {
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `err-${Date.now()}`,
+            role: "assistant",
+            content:
+              "⚠️ The backend stream ended without a response. Check your server logs or API Keys.",
+            mode,
+          },
+        ]);
       }
     } catch (err) {
       setMessages((prev) => [

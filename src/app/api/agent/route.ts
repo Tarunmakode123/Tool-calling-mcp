@@ -7,8 +7,25 @@ import { AgentRequestPayload, ToolMetadata, XRayEvent } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
+function safeSchemaToJson(schema: unknown): unknown {
+  try {
+    return zodToJsonSchema(schema as Parameters<typeof zodToJsonSchema>[0]);
+  } catch {
+    return schema;
+  }
+}
+
 export async function POST(req: NextRequest) {
-  const body = (await req.json()) as AgentRequestPayload;
+  let body: AgentRequestPayload;
+  try {
+    body = (await req.json()) as AgentRequestPayload;
+  } catch (err) {
+    return Response.json(
+      { error: err instanceof Error ? err.message : "Invalid JSON request body" },
+      { status: 400 }
+    );
+  }
+
   const geminiApiKey = body.apiKeys?.geminiApiKey || process.env.GEMINI_API_KEY;
 
   const encoder = new TextEncoder();
@@ -58,7 +75,7 @@ export async function POST(req: NextRequest) {
             name: t.name,
             description: t.description,
             source: "direct",
-            schema: zodToJsonSchema(t.schema),
+            schema: safeSchemaToJson(t.schema),
           }));
         } else {
           const origin = req.nextUrl.origin;
